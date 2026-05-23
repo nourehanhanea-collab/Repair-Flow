@@ -9,6 +9,7 @@ using System.Windows.Forms;
 using RepairFlow.DAL;
 using RepairFlow.DAL.Repositories;
 using RepairFlow.Models;
+using RepairFlow.UI;
 
 namespace finalProject
 {
@@ -56,7 +57,7 @@ namespace finalProject
                 var entity = repo.GetById(_id);
                 if (entity == null)
                 {
-                    MessageBox.Show("المنتج غير موجود");
+                    Notify.Warn("المنتج غير موجود.");
                     return;
                 }
 
@@ -74,7 +75,7 @@ namespace finalProject
             }
             catch (Exception ex)
             {
-                MessageBox.Show("تعذر حفظ التغييرات: " + ex.Message);
+                Notify.Error("تعذر حفظ التغييرات: " + ex.Message);
             }
         }
 

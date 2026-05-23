@@ -1,3 +1,4 @@
+using FontAwesome.Sharp;
 using Guna.UI2.WinForms;
 using RepairFlow.Models;
 using RepairFlow.DAL;
@@ -43,12 +44,12 @@ namespace RepairFlow.UI.Forms
         private Label        lblPassword;
         private Guna2TextBox txtPassword;
         private Label        errPassword;
-        private Label        togPassword;     // eye icon
+        private IconButton   togPassword;     // eye icon
 
         private Label        lblConfirm;
         private Guna2TextBox txtConfirm;
         private Label        errConfirm;
-        private Label        togConfirm;      // eye icon
+        private IconButton   togConfirm;      // eye icon
 
         private Guna2Button btnRegister;
         private LinkLabel   lnkLogin;
@@ -151,27 +152,39 @@ namespace RepairFlow.UI.Forms
             };
             pnlCard.Controls.Add(pnlLeft);
 
+            // Brand logo icon
+            pnlLeft.Controls.Add(new IconPictureBox
+            {
+                IconChar  = IconChar.ScrewdriverWrench,
+                IconColor = Color.White,
+                IconSize  = 40,
+                BackColor = Color.Transparent,
+                SizeMode  = PictureBoxSizeMode.CenterImage,
+                Size      = new Size(48, 48),
+                Location  = new Point(32, 48)
+            });
+
             pnlLeft.Controls.Add(new Label
             {
-                Text = "AuthPlatform", Font = new Font("Segoe UI", 22F, FontStyle.Bold),
+                Text = "RepairFlow", Font = new Font("Segoe UI", 22F, FontStyle.Bold),
                 ForeColor = Color.White, AutoSize = false, Size = new Size(280, 40),
-                Location = new Point(32, 52), TextAlign = ContentAlignment.MiddleLeft
+                Location = new Point(30, 104), TextAlign = ContentAlignment.MiddleLeft
             });
             pnlLeft.Controls.Add(new Label
             {
-                Text = "Your all-in-one workspace\nfor modern teams.",
+                Text = "Track repairs, parts, and customers\nall in one place.",
                 Font = new Font("Segoe UI", 10F), ForeColor = Color.FromArgb(190, 224, 255),
-                AutoSize = false, Size = new Size(270, 48), Location = new Point(32, 100),
+                AutoSize = false, Size = new Size(270, 48), Location = new Point(32, 152),
                 TextAlign = ContentAlignment.TopLeft
             });
 
             string[] features =
             {
-                "✦  Secure & encrypted sessions",
-                "✦  Seamless biometric login",
-                "✦  Team collaboration tools"
+                "✦  Live repair status tracking",
+                "✦  Spare-parts inventory",
+                "✦  Instant WhatsApp updates"
             };
-            int fy = 200;
+            int fy = 252;
             foreach (string f in features)
             {
                 pnlLeft.Controls.Add(new Label
@@ -264,7 +277,7 @@ namespace RepairFlow.UI.Forms
             txtPassword = MakeTextBox(x, y, cw, "Create a strong password", true);
             pnlRight.Controls.Add(txtPassword);
 
-            togPassword = MakeEyeToggle(x + cw - 34, y + 9);
+            togPassword = MakeEyeToggle(x + cw - 36, y + 8);
             togPassword.Click += (s, e) => ToggleVisibility(txtPassword, togPassword);
             pnlRight.Controls.Add(togPassword);
             togPassword.BringToFront();
@@ -282,7 +295,7 @@ namespace RepairFlow.UI.Forms
             txtConfirm = MakeTextBox(x, y, cw, "Re-enter your password", true);
             pnlRight.Controls.Add(txtConfirm);
 
-            togConfirm = MakeEyeToggle(x + cw - 34, y + 9);
+            togConfirm = MakeEyeToggle(x + cw - 36, y + 8);
             togConfirm.Click += (s, e) => ToggleVisibility(txtConfirm, togConfirm);
             pnlRight.Controls.Add(togConfirm);
             togConfirm.BringToFront();
@@ -566,13 +579,13 @@ namespace RepairFlow.UI.Forms
         }
 
         private static bool IsGreen(Guna2TextBox tb)
-            => tb.BorderColor == Color.FromArgb(34, 197, 94);
+            => tb.BorderColor == BorderValid;
 
         // ─── Show / Hide password ─────────────────────────────────────────────────
-        private static void ToggleVisibility(Guna2TextBox tb, Label toggle)
+        private static void ToggleVisibility(Guna2TextBox tb, IconButton toggle)
         {
             tb.UseSystemPasswordChar = !tb.UseSystemPasswordChar;
-            toggle.Text = tb.UseSystemPasswordChar ? "👁" : "🔓";
+            toggle.IconChar = tb.UseSystemPasswordChar ? IconChar.Eye : IconChar.EyeSlash;
         }
 
         // ═════════════════════════════════════════════════════════════════════════
@@ -611,14 +624,7 @@ namespace RepairFlow.UI.Forms
                 try
                 {
                     using var db = new AppDbContext();
-                    // Double-check username uniqueness against SQL to avoid race conditions
                     string normalized = user.Username.Trim();
-                    var conn = db.Database.GetDbConnection();
-                    string ds = conn.DataSource ?? "(unknown)";
-                    string dbName = conn.Database ?? "(unknown)";
-
-                    // Inform which database we're about to use (temporary debug popup)
-                    MessageBox.Show($"Attempting to save to SQL Server:\nServer = {ds}\nDatabase = {dbName}", "DB Target", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
                     if (db.Users.AsNoTracking().Any(u => u.Username.ToLower() == normalized.ToLower()))
                         throw new Exception("That username is already taken.");
@@ -637,15 +643,12 @@ namespace RepairFlow.UI.Forms
                     int changed = db.SaveChanges();
                     Debug.WriteLine($"[Register] SQL SaveChanges returned {changed}. New Id={entity.Id}");
                     success = changed > 0;
-
-                    // Show confirmation where it was saved
-                    MessageBox.Show($"Saved to SQL Server. Rows affected: {changed}\nNew User Id: {entity.Id}\nServer = {ds}\nDatabase = {dbName}", "Saved", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
                 catch (Exception sqlEx)
                 {
                     // If SQL save fails, fall back to DatabaseHelper (JSON) and show/log
                     Debug.WriteLine("SQL save failed: " + sqlEx.Message + "\n" + sqlEx.StackTrace);
-                    MessageBox.Show("SQL save failed: " + sqlEx.Message + "\nFalling back to local storage.", "SQL Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    Notify.Warn("SQL save failed: " + sqlEx.Message + "\nFalling back to local storage.", "SQL Error");
                     try
                     {
                         success = DatabaseHelper.RegisterUser(user);
@@ -659,25 +662,21 @@ namespace RepairFlow.UI.Forms
 
                 if (success)
                 {
-                    MessageBox.Show(
-                              $"Welcome, {user.FirstName}!\nYour account has been created successfully.",
-                              "Registration Successful",
-                              MessageBoxButtons.OK,
-                              MessageBoxIcon.Information);
+                    Notify.Success(
+                        $"Welcome, {user.FirstName}!\nYour account has been created successfully.",
+                        "Registration Successful");
 
                     Hide();
                     _openMainForm.Invoke(user.Username);
                 }
                 else
                 {
-                    MessageBox.Show("Registration failed. Please try again.",
-                        "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    Notify.Error("Registration failed. Please try again.");
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "Registration Error",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Notify.Error(ex.Message, "Registration Error");
             }
             finally
             {
@@ -722,13 +721,13 @@ namespace RepairFlow.UI.Forms
                 Padding               = new Padding(10, 0, isPassword ? 38 : 10, 0)
             };
 
-        private Label MakeEyeToggle(int x, int y) => new Label
+        private IconButton MakeEyeToggle(int x, int y) => new IconButton
         {
-            Text = "👁", Size = new Size(28, 28),
-            Location = new Point(x, y), Cursor = Cursors.Hand,
-            TextAlign = ContentAlignment.MiddleCenter,
-            BackColor = Color.Transparent, ForeColor = MutedText,
-            Font = new Font("Segoe UI", 11F)
+            IconChar = IconChar.Eye, IconColor = MutedText, IconSize = 18,
+            Size = new Size(30, 30), Location = new Point(x, y),
+            Cursor = Cursors.Hand, FlatStyle = FlatStyle.Flat,
+            BackColor = Color.Transparent, Text = "", TabStop = false,
+            FlatAppearance = { BorderSize = 0, MouseOverBackColor = Color.Transparent, MouseDownBackColor = Color.Transparent }
         };
 
         private void AddDecorativeCircle(int cx, int cy, int size, int alpha)

@@ -369,9 +369,7 @@ namespace RepairFlow.UI.Forms
             }
             catch (Exception ex)
             {
-                MessageBox.Show(
-                    $"خطأ في تحميل بيانات لوحة التحكم:\n{ex.Message}",
-                    "خطأ", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Notify.Error($"خطأ في تحميل بيانات لوحة التحكم:\n{ex.Message}");
             }
         }
 

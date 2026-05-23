@@ -2,6 +2,7 @@ using RepairFlow.BLL.Services.Interfaces;
 using RepairFlow.DAL;
 using RepairFlow.DAL.Repositories;
 using RepairFlow.Models;
+using RepairFlow.UI;
 using System.ComponentModel;
 using System.Drawing.Drawing2D;
 using System.Threading.Tasks;
@@ -441,8 +442,7 @@ namespace finalProject
             }
             else if (colName == "colDelete")
             {
-                var res = MessageBox.Show($"هل تريد حذف المنتج '{sp.Name}'؟", "تأكيد الحذف", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
-                if (res == DialogResult.Yes)
+                if (Notify.Confirm($"هل تريد حذف المنتج '{sp.Name}'؟", "تأكيد الحذف"))
                 {
                     var entity = _repo.GetById(sp.Id);
                     if (entity != null)

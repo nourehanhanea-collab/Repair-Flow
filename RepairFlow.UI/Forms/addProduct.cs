@@ -9,6 +9,7 @@ using System.Windows.Forms;
 using RepairFlow.DAL;
 using RepairFlow.DAL.Repositories;
 using RepairFlow.Models;
+using RepairFlow.UI;
 using static System.Windows.Forms.VisualStyles.VisualStyleElement;
 
 namespace finalProject
@@ -94,7 +95,7 @@ namespace finalProject
             }
             catch (Exception ex)
             {
-                MessageBox.Show("تعذر إضافة المنتج: " + ex.Message);
+                Notify.Error("تعذر إضافة المنتج: " + ex.Message);
             }
         }
 

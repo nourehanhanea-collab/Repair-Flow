@@ -3,6 +3,7 @@ using System;
 using System.Drawing;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
+using FontAwesome.Sharp;
 using Guna.UI2.WinForms;
 using RepairFlow.Models;
 
@@ -17,6 +18,8 @@ namespace RepairFlow.UI.Forms
 
         // Controls
         private Guna2Panel pnlCard;
+            private Guna2Panel pnlLeft;
+            private Panel pnlRight;
             private Label lblTitle, lblSubtitle;
 
             private Label lblUsername;
@@ -26,7 +29,7 @@ namespace RepairFlow.UI.Forms
             private Label lblPassword;
             private Guna2TextBox txtPassword;
             private Label errPassword;
-            private Label togPassword;
+            private IconButton togPassword;
 
             private Guna2CheckBox chkRemember;
             private LinkLabel lnkForgot;
@@ -34,23 +37,25 @@ namespace RepairFlow.UI.Forms
             private Guna2Button btnLogin;
             private LinkLabel lnkCreateAccount;
 
-            // Colors
-            private static readonly Color CardBg = Color.White;
-            private static readonly Color PrimaryBlue = Color.FromArgb(37, 99, 235);
-            private static readonly Color DeepBlue = Color.FromArgb(29, 78, 216);
-            private static readonly Color InputFill = Color.FromArgb(243, 244, 246);
-            private static readonly Color BorderDefault = Color.FromArgb(209, 213, 219);
-            private static readonly Color BorderValid = Color.FromArgb(34, 197, 94);
-            private static readonly Color BorderInvalid = Color.FromArgb(239, 68, 68);
-            private static readonly Color DarkText = Color.FromArgb(17, 24, 39);
-            private static readonly Color MutedText = Color.FromArgb(107, 114, 128);
-            private static readonly Color LinkBlue = Color.FromArgb(37, 99, 235);
-            private static readonly Color ErrorRed = Color.FromArgb(220, 38, 38);
-            private static readonly Color DisabledGray = Color.FromArgb(156, 163, 175);
+            // Colors — sourced from UiTheme so the whole app stays consistent
+            private static readonly Color CardBg = UiTheme.CardBg;
+            private static readonly Color PrimaryBlue = UiTheme.PrimaryBlue;
+            private static readonly Color DeepBlue = UiTheme.DeepBlue;
+            private static readonly Color InputFill = UiTheme.InputFill;
+            private static readonly Color BorderDefault = UiTheme.BorderDefault;
+            private static readonly Color BorderValid = UiTheme.BorderValid;
+            private static readonly Color BorderInvalid = UiTheme.BorderInvalid;
+            private static readonly Color DarkText = UiTheme.TextDark;
+            private static readonly Color MutedText = UiTheme.TextMuted;
+            private static readonly Color LinkBlue = UiTheme.PrimaryBlue;
+            private static readonly Color ErrorRed = UiTheme.ErrorRed;
+            private static readonly Color DisabledGray = UiTheme.DisabledGray;
 
-            // Dimensions
-            private const int CardW = 440;
-            private const int CardH = 610;
+            // Dimensions — split-panel card (blue brand | white form)
+            private const int CardW = 820;
+            private const int CardH = 520;
+            private const int LeftW = 320;
+            private const int RightW = 500;
 
             public LoginForm(Action<string> openMainForm)
             {
@@ -89,21 +94,99 @@ namespace RepairFlow.UI.Forms
                 };
                 Controls.Add(pnlCard);
 
-                int x = 36;
-                int cw = 368;
-                int y = 42;
+                BuildLeftPanel();
+
+                pnlRight = new Panel
+                {
+                    Size = new Size(RightW, CardH),
+                    Location = new Point(LeftW, 0),
+                    BackColor = CardBg
+                };
+                pnlCard.Controls.Add(pnlRight);
+
+                BuildRightPanel();
+
+                WireEvents();
+            }
+
+            // ─── Left branding panel (blue) ───────────────────────────────────────
+            private void BuildLeftPanel()
+            {
+                pnlLeft = new Guna2Panel
+                {
+                    Size            = new Size(LeftW + 20, CardH),
+                    Location        = new Point(0, 0),
+                    BackColor       = PrimaryBlue,
+                    BorderRadius    = 20,
+                    BorderThickness = 0
+                };
+                pnlCard.Controls.Add(pnlLeft);
+
+                pnlLeft.Controls.Add(new IconPictureBox
+                {
+                    IconChar  = IconChar.ScrewdriverWrench,
+                    IconColor = Color.White,
+                    IconSize  = 40,
+                    BackColor = Color.Transparent,
+                    SizeMode  = PictureBoxSizeMode.CenterImage,
+                    Size      = new Size(48, 48),
+                    Location  = new Point(32, 56)
+                });
+                pnlLeft.Controls.Add(new Label
+                {
+                    Text = "RepairFlow", Font = new Font("Segoe UI", 22F, FontStyle.Bold),
+                    ForeColor = Color.White, AutoSize = false, Size = new Size(260, 40),
+                    Location = new Point(30, 112), TextAlign = ContentAlignment.MiddleLeft
+                });
+                pnlLeft.Controls.Add(new Label
+                {
+                    Text = "Welcome back to your\nrepair workspace.",
+                    Font = new Font("Segoe UI", 10F), ForeColor = Color.FromArgb(190, 224, 255),
+                    AutoSize = false, Size = new Size(260, 48), Location = new Point(32, 160),
+                    TextAlign = ContentAlignment.TopLeft
+                });
+
+                string[] features =
+                {
+                    "✦  Live repair status tracking",
+                    "✦  Spare-parts inventory",
+                    "✦  Instant WhatsApp updates"
+                };
+                int fy = 256;
+                foreach (string f in features)
+                {
+                    pnlLeft.Controls.Add(new Label
+                    {
+                        Text = f, Font = new Font("Segoe UI", 9.5F),
+                        ForeColor = Color.FromArgb(219, 234, 254), AutoSize = false,
+                        Size = new Size(260, 26), Location = new Point(32, fy),
+                        TextAlign = ContentAlignment.MiddleLeft
+                    });
+                    fy += 34;
+                }
+
+                AddDecorativeCircle(LeftW - 80,  CardH - 120, 170, 30);
+                AddDecorativeCircle(LeftW - 120, CardH - 180, 100, 20);
+            }
+
+            // ─── Right form panel (white) ─────────────────────────────────────────
+            private void BuildRightPanel()
+            {
+                int x  = 44;
+                int cw = RightW - 88;   // 412 px usable
+                int y  = 56;
 
                 lblTitle = new Label
                 {
                     Text = "Welcome Back",
-                    Font = new Font("Segoe UI", 22F, FontStyle.Bold),
+                    Font = new Font("Segoe UI", 24F, FontStyle.Bold),
                     ForeColor = DarkText,
                     AutoSize = false,
-                    Size = new Size(cw, 50),
+                    Size = new Size(cw, 44),
                     Location = new Point(x, y),
                     TextAlign = ContentAlignment.MiddleLeft
                 };
-                pnlCard.Controls.Add(lblTitle);
+                pnlRight.Controls.Add(lblTitle);
                 y += 44;
 
                 lblSubtitle = new Label
@@ -113,39 +196,39 @@ namespace RepairFlow.UI.Forms
                     ForeColor = MutedText,
                     AutoSize = false,
                     Size = new Size(cw, 20),
-                    Location = new Point(x, y),
+                    Location = new Point(x, y + 2),
                     TextAlign = ContentAlignment.MiddleLeft
                 };
-                pnlCard.Controls.Add(lblSubtitle);
-                y += 34;
+                pnlRight.Controls.Add(lblSubtitle);
+                y += 38;
 
                 lblUsername = MakeLabel("Username", x, y);
-                pnlCard.Controls.Add(lblUsername);
+                pnlRight.Controls.Add(lblUsername);
                 y += 22;
 
                 txtUsername = MakeTextBox(x, y, cw, "Enter your username", false);
-                pnlCard.Controls.Add(txtUsername);
+                pnlRight.Controls.Add(txtUsername);
                 y += 46;
 
                 errUsername = MakeErrLabel(x, y, cw);
-                pnlCard.Controls.Add(errUsername);
+                pnlRight.Controls.Add(errUsername);
                 y += 18;
 
                 lblPassword = MakeLabel("Password", x, y);
-                pnlCard.Controls.Add(lblPassword);
+                pnlRight.Controls.Add(lblPassword);
                 y += 22;
 
                 txtPassword = MakeTextBox(x, y, cw, "Enter your password", true);
-                pnlCard.Controls.Add(txtPassword);
+                pnlRight.Controls.Add(txtPassword);
 
-                togPassword = MakeEyeToggle(x + cw - 34, y + 9);
+                togPassword = MakeEyeToggle(x + cw - 36, y + 8);
                 togPassword.Click += (s, e) => ToggleVisibility(txtPassword, togPassword);
-                pnlCard.Controls.Add(togPassword);
+                pnlRight.Controls.Add(togPassword);
                 togPassword.BringToFront();
                 y += 46;
 
                 errPassword = MakeErrLabel(x, y, cw);
-                pnlCard.Controls.Add(errPassword);
+                pnlRight.Controls.Add(errPassword);
                 y += 22;
 
                 chkRemember = new Guna2CheckBox
@@ -157,7 +240,7 @@ namespace RepairFlow.UI.Forms
                     Size = new Size(200, 24),
                     Location = new Point(x, y + 2)
                 };
-                pnlCard.Controls.Add(chkRemember);
+                pnlRight.Controls.Add(chkRemember);
 
                 lnkForgot = new LinkLabel
                 {
@@ -170,12 +253,8 @@ namespace RepairFlow.UI.Forms
                     Location = new Point(x + cw - 108, y + 4)
                 };
                 lnkForgot.LinkClicked += (s, e) =>
-                    MessageBox.Show(
-                        "Password reset flow is not implemented yet.",
-                        "Forgot Password",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Information);
-                pnlCard.Controls.Add(lnkForgot);
+                    Notify.Info("Password reset flow is not implemented yet.", "Forgot Password");
+                pnlRight.Controls.Add(lnkForgot);
                 y += 42;
 
                 btnLogin = new Guna2Button
@@ -192,7 +271,7 @@ namespace RepairFlow.UI.Forms
                 };
                 btnLogin.HoverState.FillColor = DisabledGray;
                 btnLogin.Click += BtnLogin_Click;
-                pnlCard.Controls.Add(btnLogin);
+                pnlRight.Controls.Add(btnLogin);
                 y += 56;
 
                 lnkCreateAccount = new LinkLabel
@@ -209,9 +288,25 @@ namespace RepairFlow.UI.Forms
                 };
                 lnkCreateAccount.LinkArea = new LinkArea(22, 16);
                 lnkCreateAccount.LinkClicked += (s, e) => OpenRegister();
-                pnlCard.Controls.Add(lnkCreateAccount);
+                pnlRight.Controls.Add(lnkCreateAccount);
+            }
 
-                WireEvents();
+            private void AddDecorativeCircle(int cx, int cy, int size, int alpha)
+            {
+                var p = new Panel
+                {
+                    Size = new Size(size, size),
+                    Location = new Point(cx, cy),
+                    BackColor = Color.Transparent
+                };
+                p.Paint += (s, e) =>
+                {
+                    e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                    using var b = new SolidBrush(Color.FromArgb(alpha, 255, 255, 255));
+                    e.Graphics.FillEllipse(b, 0, 0, size, size);
+                };
+                pnlLeft.Controls.Add(p);
+                p.BringToFront();
             }
 
             private void WireEvents()
@@ -276,12 +371,12 @@ namespace RepairFlow.UI.Forms
             }
 
             private static bool IsGreen(Guna2TextBox tb)
-                => tb.BorderColor == Color.FromArgb(34, 197, 94);
+                => tb.BorderColor == BorderValid;
 
-            private static void ToggleVisibility(Guna2TextBox tb, Label toggle)
+            private static void ToggleVisibility(Guna2TextBox tb, IconButton toggle)
             {
                 tb.UseSystemPasswordChar = !tb.UseSystemPasswordChar;
-                toggle.Text = tb.UseSystemPasswordChar ? "👁" : "🔓";
+                toggle.IconChar = tb.UseSystemPasswordChar ? IconChar.Eye : IconChar.EyeSlash;
             }
 
             private void BtnLogin_Click(object sender, EventArgs e)
@@ -307,11 +402,9 @@ namespace RepairFlow.UI.Forms
                     }
                     else
                     {
-                        MessageBox.Show(
+                        Notify.Success(
                             $"Welcome, {user.FirstName} {user.LastName}!\nYou are now signed in as @{user.Username}.",
-                            "Login Successful",
-                            MessageBoxButtons.OK,
-                            MessageBoxIcon.Information);
+                            "Login Successful");
 
                     // Hide this login form and notify Program with the logged-in username
                     Hide();
@@ -320,11 +413,7 @@ namespace RepairFlow.UI.Forms
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show(
-                        $"Login error:\n{ex.Message}",
-                        "Error",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Error);
+                    Notify.Error($"Login error:\n{ex.Message}");
                 }
                 finally
                 {
@@ -384,16 +473,19 @@ namespace RepairFlow.UI.Forms
                     Padding = new Padding(10, 0, isPassword ? 38 : 10, 0)
                 };
 
-            private Label MakeEyeToggle(int x, int y) => new Label
+            private IconButton MakeEyeToggle(int x, int y) => new IconButton
             {
-                Text = "👁",
-                Size = new Size(28, 28),
+                IconChar = IconChar.Eye,
+                IconColor = MutedText,
+                IconSize = 18,
+                Size = new Size(30, 30),
                 Location = new Point(x, y),
                 Cursor = Cursors.Hand,
-                TextAlign = ContentAlignment.MiddleCenter,
+                FlatStyle = FlatStyle.Flat,
                 BackColor = Color.Transparent,
-                ForeColor = MutedText,
-                Font = new Font("Segoe UI", 11F)
+                Text = "",
+                TabStop = false,
+                FlatAppearance = { BorderSize = 0, MouseOverBackColor = Color.Transparent, MouseDownBackColor = Color.Transparent }
             };
 
             private void OpenRegister()

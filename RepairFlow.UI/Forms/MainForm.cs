@@ -11,17 +11,17 @@ namespace RepairFlow.UI.Forms
 {
     public partial class MainForm : Form
     {
-        private static readonly Color BgNew       = Color.FromArgb(232, 240, 252);
-        private static readonly Color BgInspect   = Color.FromArgb(255, 248, 222);
-        private static readonly Color BgRepair    = Color.FromArgb(252, 232, 230);
-        private static readonly Color BgReady     = Color.FromArgb(228, 244, 232);
-        private static readonly Color BgDelivered = Color.FromArgb(242, 232, 255);
+        private static readonly Color BgNew       = UiTheme.StatusNewBg;
+        private static readonly Color BgInspect   = UiTheme.StatusInspectBg;
+        private static readonly Color BgRepair    = UiTheme.StatusRepairBg;
+        private static readonly Color BgReady     = UiTheme.StatusReadyBg;
+        private static readonly Color BgDelivered = UiTheme.StatusDeliveredBg;
 
-        private static readonly Color FgNew       = Color.FromArgb(44,  62, 107);
-        private static readonly Color FgInspect   = Color.FromArgb(155, 105,   0);
-        private static readonly Color FgRepair    = Color.FromArgb(192,  57,  43);
-        private static readonly Color FgReady     = Color.FromArgb(37,  134,  41);
-        private static readonly Color FgDelivered = Color.FromArgb(107,  33, 168);
+        private static readonly Color FgNew       = UiTheme.StatusNewFg;
+        private static readonly Color FgInspect   = UiTheme.StatusInspectFg;
+        private static readonly Color FgRepair    = UiTheme.StatusRepairFg;
+        private static readonly Color FgReady     = UiTheme.StatusReadyFg;
+        private static readonly Color FgDelivered = UiTheme.StatusDeliveredFg;
 
         private Panel?  _activeFilterPanel;
         private Button? _activeFilterBtn;
@@ -70,6 +70,7 @@ namespace RepairFlow.UI.Forms
             Form     loginForm)
         {
             InitializeComponent();
+            ApplyVisualPolish();
 
             _deviceService    = deviceService;
             _partService      = partService;
@@ -89,6 +90,65 @@ namespace RepairFlow.UI.Forms
         }
 
         private Control _previousView;
+
+        // Visible polish applied on top of the Designer-generated layout.
+        private void ApplyVisualPolish()
+        {
+            // Toolbar primary button
+            UiPolish.RoundCorners(btnNew, 6);
+
+            // Search box pill
+            UiPolish.RoundCorners(pnlSearch, 12);
+
+            // Replace 🔍 / 🔧 emoji labels with real FontAwesome glyphs
+            ReplaceEmojiWithIcon(lblSearchIcon, IconChar.MagnifyingGlass, 14, UiTheme.TextMuted);
+            ReplaceEmojiWithIcon(lblLogoIcon,   IconChar.ScrewdriverWrench, 22, UiTheme.Navy);
+
+            // Orders grid — modern flat table
+            dgvOrders.CellBorderStyle           = DataGridViewCellBorderStyle.None;
+            dgvOrders.ColumnHeadersBorderStyle  = DataGridViewHeaderBorderStyle.None;
+            dgvOrders.RowTemplate.Height        = 44;
+            dgvOrders.ColumnHeadersHeight       = 42;
+            dgvOrders.Font                      = new Font("Segoe UI", 9.5f);
+
+            dgvOrders.ColumnHeadersDefaultCellStyle.BackColor          = Color.White;
+            dgvOrders.ColumnHeadersDefaultCellStyle.ForeColor          = UiTheme.Navy;
+            dgvOrders.ColumnHeadersDefaultCellStyle.SelectionBackColor = Color.White;
+            dgvOrders.ColumnHeadersDefaultCellStyle.SelectionForeColor = UiTheme.Navy;
+            dgvOrders.ColumnHeadersDefaultCellStyle.Font               = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+            dgvOrders.ColumnHeadersDefaultCellStyle.Padding            = new Padding(10, 0, 10, 0);
+
+            dgvOrders.DefaultCellStyle.SelectionBackColor = UiTheme.SidebarItemActiveBg;
+            dgvOrders.DefaultCellStyle.SelectionForeColor = UiTheme.Navy;
+            dgvOrders.DefaultCellStyle.Padding            = new Padding(10, 0, 10, 0);
+            dgvOrders.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(250, 250, 251);
+
+            // Pill-shaped status badges
+            dgvOrders.CellPainting += DgvOrders_StatusCellPaint;
+        }
+
+        private static void ReplaceEmojiWithIcon(Label host, IconChar icon, int size, Color color)
+        {
+            var parent = host.Parent;
+            if (parent == null) return;
+
+            var box = new IconPictureBox
+            {
+                IconChar    = icon,
+                IconColor   = color,
+                IconSize    = size,
+                BackColor   = host.BackColor,
+                Dock        = host.Dock,
+                Anchor      = host.Anchor,
+                Location    = host.Location,
+                Size        = host.Size,
+                Margin      = host.Margin,
+                SizeMode    = PictureBoxSizeMode.CenterImage
+            };
+            host.Visible = false;
+            parent.Controls.Add(box);
+            box.BringToFront();
+        }
 
         public void SwitchView(Form newForm)
         {
@@ -139,15 +199,12 @@ namespace RepairFlow.UI.Forms
         // ── SIDEBAR ───────────────────────────────────────────────────────────
         private void BuildSidebar()
         {
-            Color navy = Color.FromArgb(44, 62, 107);
-            Color sideBg = Color.FromArgb(248, 248, 248);
-
             var counts = _deviceService.GetStatusCounts();
 
-            AddSidebarLabel("الحالات", 8.5f, Color.FromArgb(150, 150, 150),
+            AddSidebarLabel("الحالات", 8.5f, UiTheme.TextFaint,
                             new Padding(0, 10, 0, 6), 222, 20);
 
-            AddFilter(IconChar.Bars, "الكل", navy, counts.GetValueOrDefault("الكل", "0"), true);
+            AddFilter(IconChar.Bars, "الكل", UiTheme.Navy, counts.GetValueOrDefault("الكل", "0"), true);
             AddFilter(IconChar.Download, "وارد جديد", FgNew, counts.GetValueOrDefault("وارد جديد", "0"), false);
             AddFilter(IconChar.MagnifyingGlass, "قيد الفحص", FgInspect, counts.GetValueOrDefault("قيد الفحص", "0"), false);
             AddFilter(IconChar.Wrench, "تحت الإصلاح", FgRepair, counts.GetValueOrDefault("تحت الإصلاح", "0"), false);
@@ -157,9 +214,9 @@ namespace RepairFlow.UI.Forms
             AddSeparator(16, 10);
 
             AddSidebarLabel("المخزون", 7.5f,
-                            Color.FromArgb(150, 150, 150), new Padding(4, 0, 4, 4), 214, 18);
+                            UiTheme.TextFaint, new Padding(4, 0, 4, 4), 214, 18);
 
-            var btnInventory = MakeSidebarBtn("  فتح المخزون", Color.FromArgb(44, 62, 107), Color.White, icon: IconChar.BoxOpen);
+            var btnInventory = MakeSidebarBtn("  فتح المخزون", UiTheme.Navy, Color.White, icon: IconChar.BoxOpen);
             btnInventory.Margin = new Padding(4, 0, 4, 4);
             flpFilters.Controls.Add(btnInventory);
             btnInventory.Click += (s, e) =>
@@ -177,9 +234,9 @@ namespace RepairFlow.UI.Forms
             AddSeparator(10, 10);
 
             AddSidebarLabel("النسخ الاحتياطي", 7.5f,
-                            Color.FromArgb(150, 150, 150), new Padding(4, 0, 4, 4), 214, 18);
+                            UiTheme.TextFaint, new Padding(4, 0, 4, 4), 214, 18);
 
-            var btnBackup = MakeSidebarBtn("  Backup", Color.FromArgb(44, 62, 107), Color.White, icon: IconChar.CloudArrowDown);
+            var btnBackup = MakeSidebarBtn("  Backup", UiTheme.Navy, Color.White, icon: IconChar.CloudArrowDown);
             btnBackup.Click += (s, e) => DoBackup();
             flpFilters.Controls.Add(btnBackup);
 
@@ -190,13 +247,13 @@ namespace RepairFlow.UI.Forms
             AddSeparator(10, 8);
 
             AddSidebarLabel("مكان حفظ الإيصالات", 7.5f,
-                            Color.FromArgb(150, 150, 150), new Padding(4, 4, 4, 2), 214, 18);
+                            UiTheme.TextFaint, new Padding(4, 4, 4, 2), 214, 18);
 
             _lblSavePath = new Label
             {
                 Text = _receiptSavePath,
                 Font = new Font("Segoe UI", 7.5f),
-                ForeColor = Color.FromArgb(80, 80, 80),
+                ForeColor = UiTheme.TextBody,
                 Size = new Size(214, 18),
                 Margin = new Padding(4, 0, 4, 4),
                 TextAlign = ContentAlignment.MiddleRight,
@@ -204,11 +261,11 @@ namespace RepairFlow.UI.Forms
             };
             flpFilters.Controls.Add(_lblSavePath);
 
-            var btnOpen = MakeSidebarBtn("  فتح المجلد", Color.White, Color.FromArgb(44, 62, 107), true, icon: IconChar.FolderOpen);
+            var btnOpen = MakeSidebarBtn("  فتح المجلد", Color.White, UiTheme.Navy, true, icon: IconChar.FolderOpen);
             btnOpen.Click += (s, e) => OpenReceiptsFolder();
             flpFilters.Controls.Add(btnOpen);
 
-            var btnChange = MakeSidebarBtn("  تغيير المكان", Color.FromArgb(44, 62, 107), Color.White, icon: IconChar.LocationDot);
+            var btnChange = MakeSidebarBtn("  تغيير المكان", UiTheme.Navy, Color.White, icon: IconChar.LocationDot);
             btnChange.Click += (s, e) => ChangeReceiptsFolder();
             flpFilters.Controls.Add(btnChange);
 
@@ -220,7 +277,7 @@ namespace RepairFlow.UI.Forms
             flpFilters.Controls.Add(_btnLogin);
 
             // Logout button — show the original login form and close this main form
-            var btnLogout = MakeSidebarBtn("  تسجيل الخروج", Color.FromArgb(231, 76, 60), Color.White, icon: IconChar.SignOutAlt);
+            var btnLogout = MakeSidebarBtn("  تسجيل الخروج", UiTheme.Danger, Color.White, icon: IconChar.SignOutAlt);
             btnLogout.Click += (s, e) =>
             {
                 try
@@ -254,7 +311,7 @@ namespace RepairFlow.UI.Forms
             {
                 Size      = new Size(214, 1),
                 Margin    = new Padding(4, topMargin, 4, bottomMargin),
-                BackColor = Color.FromArgb(218, 218, 218)
+                BackColor = UiTheme.Border
             });
         }
 
@@ -278,52 +335,51 @@ namespace RepairFlow.UI.Forms
                 TextAlign           = ContentAlignment.MiddleRight
             };
             b.FlatAppearance.BorderSize = bordered ? 1 : 0;
-            if (bordered) b.FlatAppearance.BorderColor = Color.FromArgb(44, 62, 107);
+            if (bordered) b.FlatAppearance.BorderColor = UiTheme.Navy;
             b.UseVisualStyleBackColor = false;
+            UiPolish.RoundCorners(b, 6);
             return b;
         }
 
         private void AddFilter(IconChar icon, string label, Color badgeColor,
                                string count, bool active)
         {
-            Color navy    = Color.FromArgb(44,  62, 107);
-            Color sideBg  = Color.FromArgb(248, 248, 248);
-            Color activeBg= Color.FromArgb(229, 236, 250);
-
             var pnl = new Panel
             {
-                Size      = new Size(222, 38),
-                Margin    = new Padding(0, 0, 0, 3),
-                BackColor = active ? activeBg : sideBg,
+                Size      = new Size(214, 38),
+                Margin    = new Padding(4, 0, 4, 4),
+                BackColor = active ? UiTheme.SidebarItemActiveBg : UiTheme.SidebarBg,
                 Cursor    = Cursors.Hand
             };
+            UiPolish.RoundCorners(pnl, 8);
 
             var badge = new Label
             {
                 Text      = count,
-                Size      = new Size(32, 22),
-                Location  = new Point(4, 8),
+                Size      = new Size(30, 20),
+                Location  = new Point(6, 9),
                 TextAlign = ContentAlignment.MiddleCenter,
                 BackColor = badgeColor,
                 ForeColor = Color.White,
                 Font      = new Font("Segoe UI", 8f, FontStyle.Bold)
             };
+            UiPolish.RoundCorners(badge, 10);
 
             var btn = new IconButton
             {
                 Text              = label,
                 IconChar          = icon,
-                IconColor         = active ? navy : Color.FromArgb(60, 60, 60),
+                IconColor         = active ? UiTheme.Navy : UiTheme.TextBody,
                 IconSize          = 18,
                 TextImageRelation = TextImageRelation.ImageBeforeText,
                 ImageAlign        = ContentAlignment.MiddleLeft,
                 TextAlign         = ContentAlignment.MiddleLeft,
                 RightToLeft       = RightToLeft.Yes,
-                Location          = new Point(36, 0),
-                Size              = new Size(186, 38),
+                Location          = new Point(40, 0),
+                Size              = new Size(174, 38),
                 FlatStyle         = FlatStyle.Flat,
                 BackColor         = Color.Transparent,
-                ForeColor         = active ? navy : Color.FromArgb(60, 60, 60),
+                ForeColor         = active ? UiTheme.Navy : UiTheme.TextBody,
                 Font              = new Font("Segoe UI", 9.5f, active ? FontStyle.Bold : FontStyle.Regular),
                 Cursor            = Cursors.Hand,
                 TabStop           = false,
@@ -346,26 +402,22 @@ namespace RepairFlow.UI.Forms
 
         private void ApplyFilter(string filter, Panel pnl, Button btn)
         {
-            Color navy    = Color.FromArgb(44,  62, 107);
-            Color sideBg  = Color.FromArgb(248, 248, 248);
-            Color activeBg= Color.FromArgb(229, 236, 250);
-
             if (_activeFilterPanel != null)
             {
-                _activeFilterPanel.BackColor = sideBg;
+                _activeFilterPanel.BackColor = UiTheme.SidebarBg;
                 if (_activeFilterBtn is IconButton oldBtn)
                 {
-                    oldBtn.ForeColor = Color.FromArgb(60, 60, 60);
-                    oldBtn.IconColor = Color.FromArgb(60, 60, 60);
+                    oldBtn.ForeColor = UiTheme.TextBody;
+                    oldBtn.IconColor = UiTheme.TextBody;
                     oldBtn.Font      = new Font("Segoe UI", 9.5f, FontStyle.Regular);
                 }
             }
 
-            pnl.BackColor = activeBg;
+            pnl.BackColor = UiTheme.SidebarItemActiveBg;
             if (btn is IconButton newBtn)
             {
-                newBtn.ForeColor = navy;
-                newBtn.IconColor = navy;
+                newBtn.ForeColor = UiTheme.Navy;
+                newBtn.IconColor = UiTheme.Navy;
                 newBtn.Font      = new Font("Segoe UI", 9.5f, FontStyle.Bold);
             }
             _activeFilterPanel = pnl;
@@ -431,8 +483,8 @@ namespace RepairFlow.UI.Forms
                 lblPagInfo.Text         = $"صفحة {_currentPage} من {totalPages}  |  المجموع: {totalCount}";
                 btnPrevPage.Enabled     = _currentPage > 1;
                 btnNextPage.Enabled     = _currentPage < totalPages;
-                btnPrevPage.IconColor   = btnPrevPage.Enabled ? Color.FromArgb(44, 62, 107) : Color.Silver;
-                btnNextPage.IconColor   = btnNextPage.Enabled ? Color.FromArgb(44, 62, 107) : Color.Silver;
+                btnPrevPage.IconColor   = btnPrevPage.Enabled ? UiTheme.Navy : Color.Silver;
+                btnNextPage.IconColor   = btnNextPage.Enabled ? UiTheme.Navy : Color.Silver;
 
                 if (dgvOrders.Rows.Count > 0)
                     dgvOrders.Rows[0].Selected = true;
@@ -514,19 +566,19 @@ namespace RepairFlow.UI.Forms
 
             pnlToolbar.Paint += (s, e) =>
             {
-                using var p = new Pen(Color.FromArgb(215, 215, 215));
+                using var p = new Pen(UiTheme.Border);
                 e.Graphics.DrawLine(p, 0, pnlToolbar.Height - 1, pnlToolbar.Width, pnlToolbar.Height - 1);
             };
 
             pnlSearch.Paint += (s, e) =>
             {
-                using var p = new Pen(Color.FromArgb(200, 200, 200));
+                using var p = new Pen(UiTheme.BorderDefault);
                 e.Graphics.DrawRectangle(p, 0, 0, pnlSearch.Width - 1, pnlSearch.Height - 1);
             };
 
             pnlSidebar.Paint += (s, e) =>
             {
-                using var p = new Pen(Color.FromArgb(218, 218, 218));
+                using var p = new Pen(UiTheme.Border);
                 e.Graphics.DrawLine(p, pnlSidebar.Width - 1, 0, pnlSidebar.Width - 1, pnlSidebar.Height);
             };
 
@@ -535,13 +587,13 @@ namespace RepairFlow.UI.Forms
 
             pnlDetail.Paint += (s, e) =>
             {
-                using var p = new Pen(Color.FromArgb(218, 218, 218));
+                using var p = new Pen(UiTheme.Border);
                 e.Graphics.DrawLine(p, 0, 0, 0, pnlDetail.Height);
             };
 
             pnlDtlHeader.Paint += (s, e) =>
             {
-                using var p = new Pen(Color.FromArgb(218, 218, 218));
+                using var p = new Pen(UiTheme.Border);
                 e.Graphics.DrawLine(p, 0, pnlDtlHeader.Height - 1, dgvOrders.Width, pnlDtlHeader.Height - 1);
             };
 
@@ -811,8 +863,8 @@ namespace RepairFlow.UI.Forms
             using var save = new SaveFileDialog { Filter = "Backup File (*.json)|*.json", Title = "حفظ نسخة احتياطية" };
             if (save.ShowDialog() == DialogResult.OK)
             {
-                try   { _backupService.Backup(save.FileName, _devices); MessageBox.Show("تم الحفظ بنجاح", "نجاح"); }
-                catch (Exception ex) { MessageBox.Show("خطأ:\n" + ex.Message, "خطأ"); }
+                try   { _backupService.Backup(save.FileName, _devices); Notify.Success("تم حفظ النسخة الاحتياطية."); }
+                catch (Exception ex) { Notify.Error(ex.Message); }
             }
         }
 
@@ -828,10 +880,10 @@ namespace RepairFlow.UI.Forms
                     {
                         foreach (var d in restored) _deviceService.UpdateDeviceDetails(d);
                         LoadData();
-                        MessageBox.Show("تم الاسترجاع بنجاح", "نجاح");
+                        Notify.Success("تم استرجاع البيانات.");
                     }
                 }
-                catch (Exception ex) { MessageBox.Show("خطأ:\n" + ex.Message, "خطأ"); }
+                catch (Exception ex) { Notify.Error(ex.Message); }
             }
         }
 
@@ -844,7 +896,7 @@ namespace RepairFlow.UI.Forms
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
                     { FileName = _receiptSavePath, UseShellExecute = true });
             }
-            catch (Exception ex) { MessageBox.Show("تعذر فتح المجلد:\n" + ex.Message, "خطأ"); }
+            catch (Exception ex) { Notify.Error("تعذر فتح المجلد:\n" + ex.Message); }
         }
 
         private void ChangeReceiptsFolder()
@@ -862,7 +914,7 @@ namespace RepairFlow.UI.Forms
         {
             _isEditing = !_isEditing;
             btnEditReceipt.Text      = _isEditing ? "حفظ التغييرات" : "تعديل البيانات";
-            btnEditReceipt.BackColor = _isEditing ? Color.FromArgb(39, 201, 63) : Color.FromArgb(44, 62, 107);
+            btnEditReceipt.BackColor = _isEditing ? UiTheme.Success : UiTheme.Navy;
             btnEditReceipt.ForeColor = Color.White;
 
             ToggleControlPair(valClient,      _txtClient!);
@@ -876,7 +928,7 @@ namespace RepairFlow.UI.Forms
             if (!_isEditing && _editingIndex >= 0)
             {
                 SaveCurrentEdits();
-                MessageBox.Show("تم حفظ التعديلات بنجاح.", "تعديل");
+                Notify.Success("تم حفظ التعديلات.");
             }
         }
 
@@ -928,17 +980,53 @@ namespace RepairFlow.UI.Forms
             g.FillEllipse(b, x, y, d, d);
         }
 
+        private void DgvOrders_StatusCellPaint(object? s, DataGridViewCellPaintingEventArgs e)
+        {
+            if (e.RowIndex < 0) return;
+            if (e.ColumnIndex != dgvOrders.Columns["colStatus"]!.Index) return;
+
+            string statusAr = e.Value?.ToString() ?? "";
+            var (badgeBg, badgeFg) = StatusColors(statusAr);
+
+            // Wipe cell background — respect selection
+            bool selected = (e.State & DataGridViewElementStates.Selected) != 0;
+            using (var bg = new SolidBrush(selected ? UiTheme.SidebarItemActiveBg : Color.White))
+                e.Graphics.FillRectangle(bg, e.CellBounds);
+
+            // Inner pill geometry
+            var cell = e.CellBounds;
+            int padX = 12, padY = 9;
+            var pill = new Rectangle(
+                cell.X + padX,
+                cell.Y + padY,
+                cell.Width - padX * 2,
+                cell.Height - padY * 2);
+
+            e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            using (var path  = UiPolish.RoundedRect(pill, pill.Height / 2))
+            using (var brush = new SolidBrush(badgeBg))
+                e.Graphics.FillPath(brush, path);
+
+            TextRenderer.DrawText(
+                e.Graphics, statusAr,
+                new Font("Segoe UI", 9f, FontStyle.Bold),
+                pill, badgeFg,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+
+            e.Handled = true;
+        }
+
         private static void PanelBorder(object? s, PaintEventArgs e)
         {
             if (s is not Panel p) return;
-            using var pen = new Pen(Color.FromArgb(218, 218, 218));
+            using var pen = new Pen(UiTheme.Border);
             e.Graphics.DrawRectangle(pen, 0, 0, p.Width - 1, p.Height - 1);
         }
 
         private void QrPaint(object? s, PaintEventArgs e)
         {
             if (s is not Panel p) return;
-            using var border = new Pen(Color.FromArgb(218, 218, 218));
+            using var border = new Pen(UiTheme.Border);
             e.Graphics.DrawRectangle(border, 0, 0, p.Width - 1, p.Height - 1);
 
             using var brush = new SolidBrush(Color.Black);

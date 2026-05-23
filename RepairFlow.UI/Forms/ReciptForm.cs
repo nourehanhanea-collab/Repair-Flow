@@ -48,20 +48,20 @@ namespace RepairFlow.UI.Forms
 
                 _mainForm.AddNewDevice(device);
 
-                MessageBox.Show(
+                Notify.Success(
                     "تم حفظ الإيصال بنجاح وإضافته للقائمة!\n\n" +
                     "رقم الإيصال: " + _receiptNumber + "\n" +
                     "العميل: " + customerName + "\n" +
                     "الهاتف: " + phone + "\n" +
                     "الجهاز: " + brand + " - " + model + "\n" +
                     "تاريخ الاستلام: " + receivedAt.ToString("yyyy/MM/dd"),
-                    "تم الحفظ", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    "تم الحفظ");
 
                 this.Close();
             }
             catch (ArgumentException ex)
             {
-                MessageBox.Show(ex.Message, "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                Notify.Warn(ex.Message);
             }
         }
 
